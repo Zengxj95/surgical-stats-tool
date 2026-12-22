@@ -15,7 +15,8 @@ WORKDIR /srv/app
 COPY app.R ./
 COPY R ./R
 COPY data ./data
-COPY templates ./templates
+# templates/ only holds a pre-generated .xlsx; the app generates the template
+# at runtime (R/template.R), so it is not required in the image.
 COPY inst ./inst
 
 EXPOSE 3838
