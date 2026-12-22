@@ -1,0 +1,30 @@
+Package: surgicalStatsTool
+Title: 外科临床研究在线统计工具
+Version: 0.1.0
+Description: Shiny web app for surgical clinical research: Excel template
+    download and validation, propensity score matching / IPTW with SMD
+    Love plot, categorical and continuous outcome analysis, Kaplan-Meier
+    and Cox survival analysis, and reproducible report export.
+License: MIT
+Encoding: UTF-8
+Imports:
+    shiny,
+    shinydashboard,
+    bslib,
+    readxl,
+    writexl,
+    ggplot2,
+    survival,
+    base64enc
+Suggests:
+    MatchIt,
+    WeightIt,
+    cobalt,
+    tableone,
+    gtsummary,
+    survminer,
+    rmarkdown,
+    officer,
+    flextable,
+    mice,
+    testthat

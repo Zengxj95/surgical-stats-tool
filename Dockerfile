@@ -1,0 +1,23 @@
+FROM rocker/shiny:4.4.2
+
+# 系统依赖（readxl/officer 等编译需要）
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      libxml2-dev libssl-dev libcurl4-openssl-dev \
+      fonts-noto-cjk \
+    && rm -rf /var/lib/apt/lists/*
+
+# R 包：用 Posit Package Manager 的 Linux 二进制包加速
+RUN Rscript -e "options(repos = c(CRAN = 'https://packagemanager.posit.co/cran/__linux__/jammy/latest')); \
+  install.packages(c('shiny','shinydashboard','bslib','readxl','writexl', \
+                     'ggplot2','survival','base64enc','officer','flextable'))"
+
+WORKDIR /srv/app
+COPY app.R ./
+COPY R ./R
+COPY data ./data
+COPY templates ./templates
+COPY inst ./inst
+
+EXPOSE 3838
+USER shiny
+CMD ["Rscript", "-e", "shiny::runApp('/srv/app', host='0.0.0.0', port=3838)"]

@@ -1,0 +1,75 @@
+---
+title: "外科临床研究统计分析报告"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+  word_document: default
+params:
+  results_rds: "results.rds"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+results <- readRDS(params$results_rds)
+```
+
+> 本报告由外科临床研究在线统计工具生成，仅用于科研统计辅助，
+> 不替代统计师审核与伦理审查。所有数值均来自用户上传数据。
+
+## 数据概况
+
+`r results$data_summary`
+
+## 分析参数
+
+```{r}
+knitr::kable(data.frame(
+  参数 = names(results$params),
+  取值 = vapply(results$params, function(x) paste(x, collapse = ", "), character(1))
+))
+```
+
+## 协变量平衡（SMD）
+
+```{r}
+if (!is.null(results$love_plot_png) && file.exists(results$love_plot_png)) {
+  knitr::include_graphics(results$love_plot_png)
+}
+if (!is.null(results$smd)) knitr::kable(results$smd, digits = 3)
+```
+
+## 结局统计分析
+
+```{r}
+if (!is.null(results$outcomes)) knitr::kable(results$outcomes, digits = 3)
+```
+
+## 远期生存分析
+
+```{r}
+if (!is.null(results$km_plot_png) && file.exists(results$km_plot_png)) {
+  knitr::include_graphics(results$km_plot_png)
+}
+if (!is.null(results$survival)) {
+  knitr::kable(results$survival$median_table, digits = 2, caption = "中位生存时间")
+  knitr::kable(results$survival$cox_table, digits = 3, caption = "Cox 回归")
+  knitr::kable(results$survival$risk_table, digits = 3, caption = "风险人数表")
+}
+```
+
+## 警告与限制
+
+```{r results='asis'}
+if (length(results$warnings)) {
+  cat(paste0("- ", results$warnings, collapse = "\n"))
+} else {
+  cat("无。")
+}
+```
+
+## 软件版本
+
+```{r}
+sessionInfo()
+```
