@@ -1,6 +1,6 @@
 Package: surgicalStatsTool
 Title: 外科临床研究在线统计工具
-Version: 0.1.0
+Version: 2.0.0
 Description: Shiny web app for surgical clinical research: Excel template
     download and validation, propensity score matching / IPTW with SMD
     Love plot, categorical and continuous outcome analysis, Kaplan-Meier
@@ -26,5 +26,6 @@ Suggests:
     rmarkdown,
     officer,
     flextable,
+    gridExtra,
     mice,
     testthat

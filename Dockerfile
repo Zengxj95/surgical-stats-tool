@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # R 包：用 Posit Package Manager 的 Linux 二进制包加速
 RUN Rscript -e "options(repos = c(CRAN = 'https://packagemanager.posit.co/cran/__linux__/jammy/latest')); \
   install.packages(c('shiny','shinydashboard','bslib','readxl','writexl', \
-                     'ggplot2','survival','base64enc','officer','flextable'))"
+                     'ggplot2','survival','base64enc','officer','flextable','gridExtra'))"
 
 WORKDIR /srv/app
 COPY app.R ./

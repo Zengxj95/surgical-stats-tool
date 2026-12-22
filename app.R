@@ -22,7 +22,8 @@ app_dir <- local({
   if (file.exists(file.path(cand, "R", "utils.R"))) cand else normalizePath(".")
 })
 for (f in c("utils.R", "validation.R", "smd.R", "propensity.R",
-            "outcomes.R", "survival_analysis.R", "template.R", "report.R")) {
+            "outcomes.R", "survival_analysis.R", "template.R", "report.R",
+            "publication.R")) {
   source(file.path(app_dir, "R", f), encoding = "UTF-8")
 }
 
@@ -41,7 +42,8 @@ ui <- dashboardPage(
       menuItem("5. SMD 预览与决策", tabName = "smd", icon = icon("chart-bar")),
       menuItem("6. 结局分析", tabName = "outcomes", icon = icon("table")),
       menuItem("7. 生存分析", tabName = "survival", icon = icon("chart-line")),
-      menuItem("8. 报告导出", tabName = "report", icon = icon("file-export"))
+      menuItem("8. 报告导出", tabName = "report", icon = icon("file-export")),
+      menuItem("9. 投稿图表 (v2)", tabName = "publication", icon = icon("newspaper"))
     ),
     hr(),
     div(style = "padding: 0 15px; font-size: 12px; color: #b8c7ce;",
@@ -222,6 +224,55 @@ ui <- dashboardPage(
           hr(),
           verbatimTextOutput("report_status")
         ))
+      ),
+      # ---------- 9. 投稿图表 (v2) ----------
+      tabItem(tabName = "publication",
+        fluidRow(
+          box(width = 4, title = "投稿图表设置", status = "primary", solidHeader = TRUE,
+            textInput("pub_control_label", "对照组英文名", value = "Control"),
+            textInput("pub_treated_label", "干预组英文名", value = "Treatment"),
+            radioButtons("pub_cohort", "分析队列",
+                         choices = c("原始队列" = "original",
+                                     "PS 队列（PSM 匹配 / IPTW 加权）" = "ps"),
+                         selected = "ps"),
+            checkboxInput("pub_include_smd", "基线表包含 SMD 列", value = TRUE),
+            checkboxInput("pub_include_p", "基线表包含 P 值列", value = TRUE),
+            selectInput("pub_width", "图宽预设",
+                        choices = c("双栏 170 mm" = "double",
+                                    "1.5 栏 120 mm" = "medium",
+                                    "单栏 85 mm" = "single"),
+                        selected = "double"),
+            selectInput("pub_format", "图格式",
+                        choices = c("PNG (300 dpi)" = "png",
+                                    "TIFF (300 dpi)" = "tiff",
+                                    "PDF (矢量)" = "pdf"),
+                        selected = "png"),
+            helpText("三线表为英文 Table 1 / Table 2，Word 导出需 officer + flextable；",
+                     "英文图含 Love plot、KM 曲线（含风险人数表）与二分类结局森林图。")
+          ),
+          box(width = 8, title = "三线表预览与导出", status = "info", solidHeader = TRUE,
+            uiOutput("baseline_three_line"),
+            hr(),
+            uiOutput("outcome_three_line"),
+            hr(),
+            downloadButton("download_table1_docx", "Table 1 基线三线表 (Word)"),
+            downloadButton("download_table2_docx", "Table 2 结局三线表 (Word)"),
+            downloadButton("download_tables_docx", "Table 1+2 合并 (Word)"),
+            downloadButton("download_tables_xlsx", "三线表数据 (Excel)")
+          )
+        ),
+        fluidRow(
+          box(width = 12, title = "英文投稿图", status = "info", solidHeader = TRUE,
+            tabsetPanel(
+              tabPanel("Love plot", plotOutput("love_plot_en", height = "520px"),
+                       downloadButton("download_love_en", "下载英文 Love plot")),
+              tabPanel("KM curve", plotOutput("km_plot_en", height = "520px"),
+                       downloadButton("download_km_en", "下载英文 KM 图")),
+              tabPanel("Forest plot", plotOutput("forest_plot_en", height = "460px"),
+                       downloadButton("download_forest_en", "下载英文森林图"))
+            )
+          )
+        )
       )
     )
   )
@@ -657,6 +708,99 @@ server <- function(input, output, session) {
       utils::write.csv(cohort$data, file, row.names = FALSE, fileEncoding = "UTF-8")
     }
   )
+
+  # ---- 投稿图表 (v2) ----
+  pub_cohort <- reactive(resolve_cohort(input$pub_cohort))
+  baseline_pub <- reactive({
+    req(state$data, input$group_var, length(input$baseline_vars) > 0)
+    cohort <- pub_cohort()
+    make_baseline_table(
+      cohort$data, group_var = input$group_var,
+      covariates = input$baseline_vars,
+      categorical = intersect(input$categorical_vars, input$baseline_vars),
+      weights = cohort$weights, cohort = cohort$cohort,
+      control_label = input$pub_control_label,
+      treated_label = input$pub_treated_label,
+      include_p = isTRUE(input$pub_include_p),
+      include_smd = isTRUE(input$pub_include_smd))
+  })
+  outcome_pub <- reactive({
+    req(state$data, input$group_var)
+    outcome_types <- c(
+      stats::setNames(rep("categorical", length(input$count_outcomes)), input$count_outcomes),
+      stats::setNames(rep("continuous", length(input$continuous_outcomes)),
+                      input$continuous_outcomes))
+    outcome_types <- outcome_types[!duplicated(names(outcome_types))]
+    req(length(outcome_types) > 0)
+    cohort <- pub_cohort()
+    make_outcome_table(
+      cohort$data, group_var = input$group_var, outcome_types = outcome_types,
+      weights = cohort$weights, cohort = cohort$cohort,
+      control_label = input$pub_control_label,
+      treated_label = input$pub_treated_label,
+      categorical_covariates = intersect(input$categorical_vars, input$baseline_vars))
+  })
+  output$baseline_three_line <- renderUI({
+    if (is.null(state$data)) return(p("请先载入数据并选择基线变量。"))
+    tb <- tryCatch(baseline_pub(), error = function(e) e)
+    if (inherits(tb, "error")) return(p(paste("基线表生成失败：", conditionMessage(tb))))
+    HTML(three_line_html(tb$table, tb$title, tb$footnote, tb$section_rows))
+  })
+  output$outcome_three_line <- renderUI({
+    if (is.null(state$data)) return(p("请先载入数据并选择结局变量。"))
+    tb <- tryCatch(outcome_pub(), error = function(e) e)
+    if (inherits(tb, "error")) return(p(paste("结局表生成失败：", conditionMessage(tb))))
+    HTML(three_line_html(tb$table, tb$title, tb$footnote, tb$section_rows))
+  })
+  output$download_table1_docx <- downloadHandler(
+    filename = function() "Table1_baseline.docx",
+    content = function(file) export_three_line_docx(baseline_pub(), file))
+  output$download_table2_docx <- downloadHandler(
+    filename = function() "Table2_outcomes.docx",
+    content = function(file) export_three_line_docx(outcome_pub(), file))
+  output$download_tables_docx <- downloadHandler(
+    filename = function() "Tables_baseline_outcomes.docx",
+    content = function(file) export_three_line_docx(
+      list(baseline_pub(), outcome_pub()), file))
+  output$download_tables_xlsx <- downloadHandler(
+    filename = function() "publication_tables.xlsx",
+    content = function(file) writexl::write_xlsx(
+      list(Table1_baseline = baseline_pub()$table,
+           Table2_outcomes = outcome_pub()$table), file))
+
+  love_en_obj <- reactive({
+    req(state$ps)
+    love_plot_en(state$ps$smd, method = state$ps$method)
+  })
+  km_en_obj <- reactive({
+    req(state$survival)
+    km_plot_en(state$survival, control_label = input$pub_control_label,
+               treated_label = input$pub_treated_label,
+               time_unit = if (identical(input$time_unit, "月")) "months" else input$time_unit)
+  })
+  forest_en_obj <- reactive(forest_plot_en(outcome_pub()$analysis))
+  output$love_plot_en <- renderPlot({
+    if (is.null(state$ps)) { plot.new(); text(0.5, 0.5, "请先运行 PSM/IPTW", cex = 1.3) }
+    else love_en_obj()
+  })
+  output$km_plot_en <- renderPlot({
+    if (is.null(state$survival)) { plot.new(); text(0.5, 0.5, "请先运行生存分析", cex = 1.3) }
+    else km_en_obj()
+  })
+  output$forest_plot_en <- renderPlot({
+    if (is.null(state$data)) { plot.new(); text(0.5, 0.5, "请先载入数据", cex = 1.3) }
+    else forest_en_obj()
+  })
+  pub_fig_download <- function(plot_obj, stem, height_mm = NULL) {
+    downloadHandler(
+      filename = function() sprintf("%s.%s", stem, input$pub_format),
+      content = function(file) save_publication_figure(
+        plot_obj(), file, format = input$pub_format,
+        width_preset = input$pub_width, height_mm = height_mm))
+  }
+  output$download_love_en <- pub_fig_download(love_en_obj, "Figure_love_plot", 150)
+  output$download_km_en <- pub_fig_download(km_en_obj, "Figure_km_curve", 130)
+  output$download_forest_en <- pub_fig_download(forest_en_obj, "Figure_forest_plot", 110)
 }
 
 shinyApp(ui = ui, server = server)

@@ -4,7 +4,7 @@ repos <- c(CRAN = "https://cloud.r-project.org")
 core <- c("shiny", "shinydashboard", "bslib", "readxl", "writexl",
           "ggplot2", "survival", "base64enc")
 optional <- c("MatchIt", "WeightIt", "cobalt", "tableone", "gtsummary",
-              "survminer", "rmarkdown", "officer", "flextable", "mice",
+              "survminer", "rmarkdown", "officer", "flextable", "gridExtra", "mice",
               "testthat")
 install_if_missing <- function(pkgs) {
   missing <- pkgs[!vapply(pkgs, requireNamespace, logical(1), quietly = TRUE)]

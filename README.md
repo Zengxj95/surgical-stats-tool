@@ -21,6 +21,7 @@
 | 结局分析 | 计数：卡方/Fisher（自动按期望频数选）+ OR 及 95%CI；计量：正态性判断后 Welch t / Mann-Whitney + 效应量及 95%CI；可选多变量回归与 BH 校正；结果标注队列来源 |
 | 生存分析 | KM 曲线（95%CI 带）+ 风险人数表、log-rank、Cox HR 及 95%CI、多变量 Cox、Schoenfeld PH 假设检验；PNG/PDF 导出 |
 | 报告导出 | 自包含 HTML（图内嵌）/ Word（需 officer）；含参数、种子、软件版本与免责声明 |
+| 投稿图表 (v2) | 英文三线表 Table 1 基线 / Table 2 手术结局（Word/Excel 导出）；英文 Love plot、KM 曲线（含风险人数表）、OR 森林图，PNG/TIFF/PDF 300 dpi、单栏/双栏宽度预设 |
 
 ## 快速开始（本地）
 
@@ -67,7 +68,7 @@ rsconnect::deployApp(appDir = ".", appName = "surgical-stats-tool")
 
 ```
 surgical-stats-tool/
-├── app.R                        # Shiny UI + server（左侧 8 步导航）
+├── app.R                        # Shiny UI + server（左侧 9 步导航）
 ├── R/
 │   ├── utils.R                  # 二分类转换、格式化、会话信息
 │   ├── validation.R             # 读取、类型推断、校验、完整病例/插补入口
@@ -76,7 +77,8 @@ surgical-stats-tool/
 │   ├── outcomes.R               # 计数/计量结局分析
 │   ├── survival_analysis.R      # KM、log-rank、Cox、PH 检验
 │   ├── template.R               # 变量字典、模板生成、合成示例数据
-│   └── report.R                 # HTML / Word 报告
+│   ├── report.R                 # HTML / Word 报告
+│   └── publication.R            # v2 英文三线表与投稿图
 ├── data/example.{xlsx,csv}      # 合成示例数据（n=300）
 ├── templates/clinical_template.xlsx
 ├── examples/example-report.html # 合成数据示例报告
