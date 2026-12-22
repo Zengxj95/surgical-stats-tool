@@ -21,4 +21,5 @@ COPY inst ./inst
 
 EXPOSE 3838
 USER shiny
-CMD ["Rscript", "-e", "shiny::runApp('/srv/app', host='0.0.0.0', port=3838)"]
+# Respect $PORT when the platform injects one (e.g. Render), default 3838
+CMD ["Rscript", "-e", "port <- as.integer(Sys.getenv('PORT', '3838')); shiny::runApp('/srv/app', host='0.0.0.0', port=port)"]
